@@ -1693,6 +1693,7 @@ DEFAULT_CONFIG = {
     
     "stt": {
         "enabled": True,
+        "echo_transcript": True,  # Gateway: send 🎙️ transcript bubbles after STT
         "provider": "local",  # "local" (free, faster-whisper) | "groq" | "openai" (Whisper API) | "mistral" (Voxtral Transcribe) | "elevenlabs" (Scribe)
         "local": {
             "model": "base",  # tiny, base, small, medium, large-v3

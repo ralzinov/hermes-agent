@@ -1438,6 +1438,8 @@ Hashes are deterministic — the same user always maps to the same hash, so the 
 
 ```yaml
 stt:
+  enabled: true                # set false to pass raw audio paths to the agent instead
+  echo_transcript: true        # Gateway: send 🎙️ transcript bubbles after STT
   provider: "local"            # "local" | "groq" | "openai" | "mistral"
   local:
     model: "base"              # tiny, base, small, medium, large-v3
@@ -1445,6 +1447,8 @@ stt:
     model: "whisper-1"         # whisper-1 | gpt-4o-mini-transcribe | gpt-4o-transcribe
   # model: "whisper-1"         # Legacy fallback key still respected
 ```
+
+When `echo_transcript` is `true` (default), the gateway sends each successful transcription back to the chat as a `🎙️ "…"` message before the agent replies — useful for verifying STT quality. Set `echo_transcript: false` to keep transcription internal (the agent still receives the text). CLI-only; does not affect the TUI or classic CLI.
 
 Provider behavior:
 

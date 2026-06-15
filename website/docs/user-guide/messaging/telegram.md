@@ -298,6 +298,8 @@ TELEGRAM_CRON_THREAD_ID=<topic_thread_id>
 
 Voice messages you send on Telegram are automatically transcribed by Hermes's configured STT provider and injected as text into the conversation.
 
+By default the gateway also echoes each successful transcript back to the chat as `🎙️ "…"` before the agent replies. Disable with `stt.echo_transcript: false` in `config.yaml` — transcription still runs; only the user-visible bubble is suppressed.
+
 - `local` uses `faster-whisper` on the machine running Hermes — no API key required
 - `groq` uses Groq Whisper and requires `GROQ_API_KEY`
 - `openai` uses OpenAI Whisper and requires `VOICE_TOOLS_OPENAI_KEY`

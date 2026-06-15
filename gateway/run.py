@@ -8045,21 +8045,14 @@ class GatewayRunner(GatewayAuthorizationMixin, GatewayKanbanWatchersMixin, Gatew
                 # Echo each successful transcript back to the user immediately,
                 # before the agent loop runs. Lets the user verify STT quality
                 # in real-time and see the raw whisper output verbatim.
-                if _successful_transcripts:
-                    _echo_adapter = self.adapters.get(source.platform)
-                    _echo_meta = self._thread_metadata_for_source(source, self._reply_anchor_for_event(event))
-                    if _echo_adapter:
-                        for _tx in _successful_transcripts:
-                            try:
-                                await _echo_adapter.send(
-                                    source.chat_id,
-                                    f'🎙️ "{_tx}"',
-                                    metadata=_echo_meta,
-                                )
-                            except Exception as _echo_exc:
-                                logger.debug(
-                                    "Transcript echo failed (non-fatal): %s", _echo_exc,
-                                )
+                await self._echo_stt_transcripts_to_user(
+                    self.adapters.get(source.platform),
+                    source.chat_id,
+                    _successful_transcripts,
+                    metadata=self._thread_metadata_for_source(
+                        source, self._reply_anchor_for_event(event),
+                    ),
+                )
                 _stt_fail_markers = (
                     "No STT provider",
                     "STT is disabled",
@@ -12106,6 +12099,25 @@ class GatewayRunner(GatewayAuthorizationMixin, GatewayKanbanWatchersMixin, Gatew
             return prefix
         return user_text
 
+    async def _echo_stt_transcripts_to_user(
+        self,
+        adapter,
+        chat_id: str,
+        transcripts: List[str],
+        *,
+        metadata: Optional[Dict[str, Any]] = None,
+    ) -> None:
+        """Send 🎙️ transcript bubbles after STT when ``stt.echo_transcript`` is on."""
+        if not transcripts or not getattr(self.config, "stt_echo_transcript", True):
+            return
+        if not adapter:
+            return
+        for tx in transcripts:
+            try:
+                await adapter.send(chat_id, f'🎙️ "{tx}"', metadata=metadata)
+            except Exception as exc:
+                logger.debug("Transcript echo failed (non-fatal): %s", exc)
+
     async def _enrich_message_with_transcription(
         self,
         user_text: str,
@@ -12252,21 +12264,12 @@ class GatewayRunner(GatewayAuthorizationMixin, GatewayKanbanWatchersMixin, Gatew
             )
             # Echo raw transcripts back to the user so voice interrupts
             # feel identical to fresh voice messages.
-            if successful_transcripts:
-                echo_adapter = self.adapters.get(source.platform)
-                echo_meta = {"thread_id": source.thread_id} if source.thread_id else None
-                if echo_adapter:
-                    for tx in successful_transcripts:
-                        try:
-                            await echo_adapter.send(
-                                source.chat_id,
-                                f'🎙️ "{tx}"',
-                                metadata=echo_meta,
-                            )
-                        except Exception as echo_exc:
-                            logger.debug(
-                                "Transcript echo failed (non-fatal): %s", echo_exc,
-                            )
+            await self._echo_stt_transcripts_to_user(
+                self.adapters.get(source.platform),
+                source.chat_id,
+                successful_transcripts,
+                metadata={"thread_id": source.thread_id} if source.thread_id else None,
+            )
             return enriched_text or None
 
         # Non-audio fallback: preserve original _dequeue_pending_text semantics.
@@ -15490,20 +15493,16 @@ class GatewayRunner(GatewayAuthorizationMixin, GatewayKanbanWatchersMixin, Gatew
                                             pending_text, _audio_paths,
                                         )
                                         pending_text = _enriched
-                                        if _transcripts:
-                                            _echo_meta = {"thread_id": source.thread_id} if source.thread_id else None
-                                            for _tx in _transcripts:
-                                                try:
-                                                    await _adapter.send(
-                                                        source.chat_id,
-                                                        f'🎙️ "{_tx}"',
-                                                        metadata=_echo_meta,
-                                                    )
-                                                except Exception as _echo_exc:
-                                                    logger.debug(
-                                                        "Voice-interrupt echo failed (non-fatal): %s",
-                                                        _echo_exc,
-                                                    )
+                                        await self._echo_stt_transcripts_to_user(
+                                            _adapter,
+                                            source.chat_id,
+                                            _transcripts,
+                                            metadata=(
+                                                {"thread_id": source.thread_id}
+                                                if source.thread_id
+                                                else None
+                                            ),
+                                        )
                                     except Exception as _trans_exc:
                                         logger.warning(
                                             "Voice-interrupt transcription failed: %s", _trans_exc,
@@ -15858,19 +15857,16 @@ class GatewayRunner(GatewayAuthorizationMixin, GatewayKanbanWatchersMixin, Gatew
                                 _pending_text, _audio_paths,
                             )
                             pending = _enriched or None
-                            if _transcripts:
-                                _echo_meta = {"thread_id": source.thread_id} if source.thread_id else None
-                                for _tx in _transcripts:
-                                    try:
-                                        await adapter.send(
-                                            source.chat_id,
-                                            f'🎙️ "{_tx}"',
-                                            metadata=_echo_meta,
-                                        )
-                                    except Exception as _echo_exc:
-                                        logger.debug(
-                                            "Voice-drain echo failed (non-fatal): %s", _echo_exc,
-                                        )
+                            await self._echo_stt_transcripts_to_user(
+                                adapter,
+                                source.chat_id,
+                                _transcripts,
+                                metadata=(
+                                    {"thread_id": source.thread_id}
+                                    if source.thread_id
+                                    else None
+                                ),
+                            )
                         except Exception as _trans_exc:
                             logger.warning(
                                 "Voice-drain transcription failed: %s", _trans_exc,

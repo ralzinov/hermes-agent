@@ -411,6 +411,8 @@ See `agent/tts_provider.py` for the full ABC including docstrings.
 
 Voice messages sent on Telegram, Discord, WhatsApp, Slack, or Signal are automatically transcribed and injected as text into the conversation. The agent sees the transcript as normal text.
 
+On messaging platforms, the gateway may also send a `🎙️ "…"` bubble with the raw transcript before the agent replies (on by default). Set `stt.echo_transcript: false` to suppress it.
+
 | Provider | Quality | Cost | API Key |
 |----------|---------|------|---------| 
 | **Local Whisper** (default) | Good | Free | None needed |
@@ -426,6 +428,7 @@ Local transcription works out of the box when `faster-whisper` is installed. If 
 ```yaml
 # In ~/.hermes/config.yaml
 stt:
+  echo_transcript: true       # Gateway: send 🎙️ transcript bubbles after STT (default)
   provider: "local"           # "local" | "groq" | "openai" | "mistral" | "xai"
   local:
     model: "base"             # tiny, base, small, medium, large-v3
